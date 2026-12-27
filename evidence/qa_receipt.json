@@ -1,0 +1,39 @@
+{
+  "python": "3.12.16",
+  "dependency_check": "No broken requirements found.",
+  "pytest": "26 passed, 1 warning in 3.04s",
+  "source_reproduction": "PASS: second raw-file aggregate reproduced byte-identical SHA-256 46da632d04ab1da370cfc9ebc1e0a32a3b8609f27dcf40122575651f9e7cfd9e",
+  "forecast_reproduction": "metrics 10 rows matched\nweekly_metrics 10 rows matched\nsku_metrics 120 rows matched\nfold_metrics 70 rows matched\nfuture_forecast 84 rows matched\nbacktest_predictions 5880 rows matched\nvalidation_residuals 12 rows matched\nPASS: every frozen forecast, metric and run field matches",
+  "notebook": "PASS: 7 notebook code cells executed in order via fresh-process in-process IPython; zero errors.",
+  "local_dashboard_health": "ok",
+  "local_api_health": {
+    "status": "ok",
+    "version": "1.0.0",
+    "selected_model": "trailing_mean_28",
+    "latest_observation": "2011-12-08"
+  },
+  "browser": {
+    "browser": "Chromium via Playwright",
+    "desktop": "1440x1000",
+    "mobile": "390x844",
+    "checks": [
+      "See the demand signal: capture and document-width check passed",
+      "Seven-day forecasting: capture and document-width check passed",
+      "SKU forecast CSV download contained header + seven rows",
+      "Evaluate before selecting: capture and document-width check passed",
+      "Plan replenishment: capture and document-width check passed",
+      "Inventory scenario zero stock triggered replenishment",
+      "Inventory CSV download contains scenario record",
+      "Trace every result: capture and document-width check passed",
+      "See the demand signal: capture and document-width check passed"
+    ],
+    "passed": 9
+  },
+  "browser_js_errors": "0",
+  "limitations": [
+    "A third-party Starlette TestClient deprecation warning is not a failure.",
+    "Separate Jupyter kernel socket transport unavailable; notebook cells executed using IPython in fresh process.",
+    "Windows, Docker, GitHub-hosted workflow execution and hosted Colab not independently tested.",
+    "No external deployment or real-time inventory service."
+  ]
+}

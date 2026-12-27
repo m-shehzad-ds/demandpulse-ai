@@ -1,0 +1,22 @@
+{
+  "selected_model": "trailing_mean_28",
+  "selection_metric": "minimum validation pooled WAPE",
+  "forecast_target": "daily observed positive units sold",
+  "horizon_days": 7,
+  "validation_folds": 6,
+  "holdout_folds": 8,
+  "validation_start": "2011-09-02",
+  "holdout_start": "2011-10-14",
+  "last_observed": "2011-12-08",
+  "forecast_start": "2011-12-09",
+  "forecast_end": "2011-12-15",
+  "n_skus": 12,
+  "evaluation_rows_per_model_holdout": 672,
+  "cohort_sha256": "46da632d04ab1da370cfc9ebc1e0a32a3b8609f27dcf40122575651f9e7cfd9e",
+  "random_state": 42,
+  "limitations": [
+    "Rolling holdout uses newly observed history after each origin, not a single fixed 56-day forecast.",
+    "Only validation selects the operational model; holdout candidate scores descriptive.",
+    "Zero recorded sales are not verified true zero demand; no stockout/promotion/calendar closure information."
+  ]
+}

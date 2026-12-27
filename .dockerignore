@@ -1,0 +1,11 @@
+.venv
+.git
+runtime
+data/*.zip
+data/*.xlsx
+data/*.partial
+__pycache__
+.pytest_cache
+evidence
+*.log
+*.ipynb
