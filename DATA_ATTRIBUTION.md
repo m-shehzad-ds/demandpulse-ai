@@ -9,3 +9,5 @@ The **derived aggregate** data in `data/sku_daily.csv`, derived evaluation/forec
 The source's SHA-256 is pinned in `src/demandpulse/config.py`, and the actual aggregate SHA-256 is in `artifacts/provenance.json`. If the archive hash changes, the reproduction script will stop rather than silently substitute data.
 
 The repository itself is private. The above license applies to attributed data and derived dataset portions; no separate open-source software license is granted simply by placing original application code in a private repository. All source-code rights remain with the applicable rights holders.
+
+Version 2.0 uses the identical frozen V1 daily aggregate. Its additional derived outputs in `artifacts/v2/` and charts remain attributed to the CC BY 4.0 licensed dataset; no original UCI raw file is included in either release.

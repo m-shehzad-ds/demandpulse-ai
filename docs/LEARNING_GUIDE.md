@@ -1,89 +1,99 @@
-# DemandPulse AI · Learning, demo and interview guide
+# DemandPulse AI 2.0 · Study, demo and interview guide
 
-## Explain the project in easy English
-DemandPulse is a local retail sales forecasting dashboard. It takes genuine historical shop transaction data, adds up recorded units for each of 12 products for every day, compares forecasting methods using future-like tests, and helps you understand a safe stock planning calculation. It does not know actual current stock or forecast 2026 sales.
+## In simple English
 
-### 60-second interview explanation
-“I studied an open retail transaction dataset from UCI and created a reproducible workflow that removes irrelevant lines, aggregates daily product sales, and compares five forecast candidates. To avoid leakage I select products from the first training period, use chronological rolling origins, and freeze the choice on validation before holdout. The trailing 28-day mean beat the tested machine-learning models, although errors were still high. The SQLite store powers a Streamlit dashboard and local FastAPI. The inventory planner lets users set assumptions rather than claiming real stock or guaranteed service. This was developed with AI assistance, and I am working through the code to explain and modify it independently.”
+DemandPulse looks at old shop transaction data and tries to predict the next seven days of **recorded units sold**. First it finds why sales are difficult to predict. It compares normal averages, intermittent-sales models and machine-learning models. The new candidate was chosen using earlier data. It performed worse on the same old test dates, so the earlier V1 average stays the conservative incumbent. The app also shows wide uncertainty bands and allows you to compare hypothetical stock plans without making real orders.
 
-## Windows install and run
+## What you can demonstrate
 
-See the README. After extracting the whole ZIP, run Setup, then Start, and open localhost. Stop with Ctrl+C. No API credentials are required. The app works locally after dependencies are installed. Use the separately supplied API launcher to see Swagger docs. Native Windows execution is not independently verified in this release.
+1. Run Setup and Start following the README. Dashboard runs at localhost. API launcher opens /docs. Internet only needed to install deps.
+2. Overview: explain the bad V1 WAPE and the new candidate's worse test WAPE. Explain lower WAPE is better and the same historical test was already seen, therefore no fresh test claim.
+3. Demand diagnostics: show 1,476 no-sale observations, Saturday zeros, ADI/CV² and product 23166's concentration. Explain why zero sales cannot prove zero demand.
+4. Product forecast: pick two codes. Compare incumbent V1, Croston rate and broad intervals. Export CSV and HTML.
+5. Model comparison: switch development selection vs retrospective holdout. Show which method won selection (Croston-SBA, 92.88%) and how it worsened holdout (98.34% vs V1 95.43%). Weekday shrinkage scored lower (89.03%) only on already-seen historical holdout, so don't promote.
+6. Uncertainty: 93.75% empirical coverage and mean width 416.33 units; nominal 90% marginal intervals from earlier calibration only. Explain broad interval can cover more but still be unhelpful.
+7. Inventory scenarios: change stock, pack size, lead time and cost inputs. Explain V1 incumbent vs V2 experimental point/stress. Show HTML download. There is no actual order.
+8. Data lineage: show time splits, source license and hash; original V1 preserved.
 
-## Guided live demonstration (5–7 minutes)
+## Architecture and technology
 
-1. **Overview:** 12 product codes, 4,464 daily observations, recorded sales and historical gross value; explain weekly trend and no-sale gaps. Do not describe this as today's company revenue.
-2. **SKU forecast:** choose two SKU codes; change history range; observe the dashed seven-day archive-end prediction. Download CSV. Explain that forecast values are expected units, not guaranteed counts.
-3. **Model evaluation:** switch Validation/Held-out; choose a replay SKU/model. Interpret WAPE and MAE. Selected trailing mean daily holdout WAPE 95.43% is poor; seasonal naive WAPE 106.90%. Explain recurring fold updates and why complex ML isn't automatically better. Compare secondary seven-day total WAPE 60.18% only descriptively.
-4. **Inventory planner:** set on-hand 100, inbound 0, lead 3, review 3, service assumption 95%. Lower on-hand to zero, compare suggested orders. These are hypothetical values and residual assumptions; no real reorder is sent.
-5. **Data lineage:** inspect data citation, exact dates and receipt checksums. Explain why customer identities and original raw data were omitted.
-6. **API:** open /docs. Try GET /health, GET /skus, GET /forecast/{sku}, GET /metrics and inventory request. Try an unknown SKU (404) and invalid lead/review days (422).
-7. **Code:** show forecast.py features, model selection and block recursion; store.py parameterized SQLite queries; inventory.py formula; tests.
+- `ingest.py`: source checks, product selection and aggregation. The original V1 path remains unchanged.
+- `forecast.py`: original V1 recursive baseline and historical evaluation. Its frozen receipts stay in artifacts/.
+- `advanced.py`: pre-validation tuning, time-aware selection, direct features, Croston-SBA/TSB, separate calibration, retrospective comparison and diagnoses.
+- `v2store.py`: SQL building separate V2 tables while maintaining V1 archive.
+- `v2inventory.py`: hypothetical scenario math, no order actions.
+- `reports.py`: generates local HTML from genuine SQL results.
+- `api.py`: V1 and V2 validated read routes. FastAPI is a local backend.
+- `dashboard/app.py`: Streamlit + Plotly frontend and exports.
+- `scripts/reproduce_v2_check.py`: independent rerun in temporary storage.
 
-## Technologies
+Python/pandas/NumPy handle data; scikit-learn implements linear/tree/classification algorithms; SQLite gives a portable data store; Plotly and Streamlit make interactive views; FastAPI and Uvicorn serve local read-only endpoints; pytest tests logic and integration.
 
-| Tool | Why used |
-|---|---|
-| Python | Data workflow, computation, API and dashboard |
-| pandas/NumPy | Data filtering, date grids, aggregation, numeric loss |
-| scikit-learn | Ridge and histogram gradient boosting comparison |
-| SQLite | Portable relational analytics storage |
-| Streamlit/Plotly | Interactive views and charts |
-| FastAPI/Uvicorn | Validated local REST endpoints |
-| pytest & Streamlit AppTest | Formula, schema, model boundaries, API and UI regression tests |
-| Docker, GitHub Actions | Optional reproducible local containers and CI configuration |
+## Interview questions
 
-## Source map
-- `config.py`: paths, horizon, frozen source hash.
-- `ingest.py`: attribution, secure ZIP handling, expected hash, cutoff-aware SKU cohort.
-- `forecast.py`: feature generation, candidate fit, recursive prediction, validation/test metrics.
-- `store.py`: SQLite schema, atomic DB rebuild, read-only SQL.
-- `inventory.py`: reorder and safety stock scenario; no write actions.
-- `api.py`: validated endpoints and HTTP errors.
-- `dashboard/app.py`: dashboard routes, charting, filters and downloads.
-- `scripts/reproduce_check.py`: recompute forecasts in temporary directory and compare saved values.
-- `tests/`: actual automated test assertions.
-- `artifacts/`: historical saved outputs, not current data.
+**1. What is intermittent demand?** Many zero or no-recorded-sale dates between positive observations. It may reflect sparse purchasing or unavailable stock; sales alone cannot identify the cause.
 
-## Technical interview questions and short answers
+**2. What is ADI?** Average demand interval: number of calendar days divided by number of positive-sale dates.
 
-1. **What is a time series?** Ordered observations across time. The order matters because later data must not enter earlier predictions.
-2. **Why not use a random train/test split?** It can train on future dates and make scores unrealistically good.
-3. **What is data leakage?** Information unavailable at prediction time enters training or model selection. Here SKU ranking, every lag and each origin use only earlier data.
-4. **What is lag 7?** Units recorded seven days before the target date; it approximates weekly seasonality.
-5. **How is a recursive multi-step forecast generated?** Predict day one, append that prediction to history, then predict day two using those values. Do not inject unseen actuals.
-6. **Why baseline first?** A simple comparison reveals whether complex models add value. In this actual validation, trailing mean won.
-7. **What does Ridge do?** Linear regression with an L2 penalty to reduce large coefficient estimates.
-8. **What is gradient boosting?** It combines successive tree learners to reduce residual errors. It did not beat the trailing-mean baseline here.
-9. **Why use WAPE rather than ordinary MAPE?** WAPE weights error by total volume and avoids dividing each zero-demand row by zero. If total actual is zero, WAPE is undefined.
-10. **Is 95.43% WAPE an accuracy score?** No. It is absolute error relative to total actual sales and can exceed 100%. The forecast is weak.
-11. **Why is weekly-total error lower?** Daily over- and under-predictions can offset when aggregated within a SKU/origin block. This is a different descriptive target; not an alternative selection.
-12. **What is MAE?** Mean absolute difference between predicted and actual units.
-13. **What is a stockout and can this data identify one?** A product unavailable despite demand. No availability data here, so zero sales do not prove zero demand.
-14. **What does inventory position mean?** On-hand plus inbound in this simplified scenario, excluding backorders.
-15. **How is safety stock calculated?** Normal quantile × historical validation residual standard deviation × square root of lead days; approximate independent error assumption.
-16. **What prevents excess orders?** There's no actual ordering. Calculator suggests quantities under input assumptions; operational constraints must be added independently.
-17. **Why SQLite instead of PostgreSQL?** Simple local deployment without server management; suitable for small read-only analytics. Concurrent high-load production requires different design.
-18. **What is a primary key?** A unique row identifier. Daily data use composite day+SKU keys.
-19. **How do you prevent SQL injection?** Parameterized queries with placeholders; read-only connections.
-20. **What does FastAPI validate?** Request types and bounds; missing SKU returns 404, invalid time horizon returns 422.
-21. **What does reproducibility mean?** Same source hash, aggregate, dependency versions and procedure reproduce archived metrics within documented tolerance.
-22. **Can this app forecast today?** Not from the 2010–2011 archive. Current reliable data and validation are needed.
-23. **Was this production deployed?** No; local verified application and optional container/CI files only.
-24. **Where did data come from?** UCI Online Retail, Daqing Chen (2015), DOI 10.24432/C5BW33, CC BY 4.0.
-25. **Who built it?** AI-assisted implementation with the owner directing a learning project. Be honest about what you reviewed and independently modified.
+**3. What is CV²?** Squared ratio of standard deviation to mean of positive quantities; a descriptive variability indicator.
 
-## Modification tasks (do these yourself before claiming proficiency)
-- Choose a different SKU and trace its raw aggregate in SQLite with a parameterized query.
-- Change a scenario lead time and calculate the reorder point by hand.
-- Add seasonal mean as a new exploratory model in a **new** version; select using validation and preserve an untouched later test period or disclose you've seen historical holdout. Do not overwrite frozen results.
-- Add one unit test for backorders in a separate version and describe the new assumption.
-- Explain why a naive model can beat a sophisticated model and propose a current-data validation plan.
+**4. How does Croston work?** Separately smooth event size and interarrival interval, then divide to estimate sale rate. SBA applies a bias adjustment, (1−alpha/2).
 
-## Suggested resume bullets — only after you can explain and demonstrate them
+**5. How does TSB differ?** Smooth event probability every day including zeros, and positive sale size only on positive dates. Their product yields expected rate.
 
-- Built and evaluated an AI-assisted historical time-series forecasting workflow on a fixed 12-SKU licensed retail cohort, applying rolling-origin validation, baseline comparisons and leakage safeguards.
-- Designed a local Python/SQLite analytics application with Streamlit visualization, FastAPI endpoints, reproducibility tests and transparent inventory scenarios.
-- Analyzed model limitations and observed that a simple trailing-mean baseline beat the tested complex candidates under the frozen validation and holdout protocol.
+**6. Why consider weekday-conditioned averages?** Real recorded sales strongly differ by day. Saturday had zero recorded positive units in this archive. Future weekday known at prediction time.
 
-Avoid claiming real enterprise sales, actual inventory savings, improved business revenue, production uptime, or independent sole authorship.
+**7. What is a direct forecast?** Fit target at origin+h using only observed origin-history features and known future calendar/horizon, rather than recursively treating past predictions as new observed events.
+
+**8. Why two-part/hurdle model?** Predict probability that sales are positive and conditional expected quantity; multiply them to estimate daily units. Zero events and positive magnitude are different mechanisms.
+
+**9. Why WAPE?** Sum absolute error divided by sum actual; handles individual zero rows, undefined if total actual is zero. It can exceed 100%, so do not call 95% an accuracy.
+
+**10. What selected the V2 model?** Tuning uses four earlier origins, selection uses first four original validation origins. Croston-SBA alpha .15 minimized daily selection WAPE; the holdout does not select models.
+
+**11. Which model wins the test?** Retrospectively weekday shrinkage scored 89.03%, but holdout is not a selection set and was already seen. Chosen Croston worsened to 98.34%. Preserve V1 incumbent 95.43%.
+
+**12. Was the test untouched?** Not in the broader research sense because V1 holdout scores were known before this upgrade. We reused exact windows to compare and did not programmatically tune/select on them. Need fresh test for credible promotion.
+
+**13. Why separate calibration from model selection?** The residual thresholds should come from later development data not used to select the candidate, and never from holdout.
+
+**14. How are these intervals computed?** Normalize absolute residual by origin trailing mean floored at 1. Per horizon 24 normalized scores; take 23rd order statistic for nominal 90%, rescale for prediction, lower clipped to zero.
+
+**15. Does 93.75% coverage guarantee 90% service?** No. Marginal retrospective prediction coverage is not a stock-fill guarantee, and time-series exchangeability is not assured.
+
+**16. What is interval width?** Upper minus lower. Wider intervals may improve coverage but are less informative. Selected mean width 416.33 units.
+
+**17. Why sum upper endpoints for stress tests?** Conservative hypothetical scenario; not a simultaneous or cumulative probability bound. It may greatly overstate stock needs.
+
+**18. How are orders calculated?** At/below reorder point, gap to order-up-to target rounded up to case pack. Assumed unit cost times quantity is illustrative; no real order placement.
+
+**19. Why keep V1?** Chosen V2 worsened on comparable test; process improvement is valuable but not enough to promote prediction. Neither method is ready for live deployment.
+
+**20. How do you prevent SQL injection?** Fixed query structure, parameterized values, mode=ro/query_only; API refuses invalid SKU and bounds.
+
+**21. How do you ensure reproducibility?** Same licensed input hash, fixed source/aggregate, explicit chronological boundaries, preserved V1 archive, pinned requirements, independently rerun outputs and automated tests.
+
+**22. What evidence did you actually test?** Explain the documented Linux, API, browser and automated scope; do not claim native Windows, hosted CI or production deployment.
+
+**23. What is genuine business impact?** No verified cost savings or inventory outcomes. The project demonstrates method evaluation, learning and transparent scenarios.
+
+**24. Your contribution?** This is a portfolio project implemented with AI assistance and directed by the owner. Describe only actual review, learning and independent changes you perform.
+
+## Practical exercises
+
+- Trace one SKU's recorded zero rate and compute ADI manually from its daily data.
+- Recompute WAPE from five sample actual/prediction pairs; include two zeros.
+- Explain three chronological cutoff dates and draw why direct target date cannot exceed training cutoff.
+- Hand-calculate one Croston smoother update and compare TSB probability after ten no-sale days.
+- Recreate one interval threshold rank (24 residual scores, rank 23), and compare narrow/wide interval usefulness.
+- Change case pack from 1 to 12, on-hand from 100 to 0, and manually verify rounded order quantity.
+- Add a unit test for a positive inventory position above reorder point. Keep original files unchanged; use a new branch/private working copy.
+- Design a fresh, later chronological test using newly authorized availability data before testing any candidate promotion. Do not reselect using archived holdout.
+
+## Resume drafts (only after you can explain and demonstrate them)
+
+- Developed an AI-assisted historical demand forecasting research workbench with chronological tuning, intermittent-sales methods, direct-horizon ML, calibrated uncertainty and matched V1 retrospective comparison.
+- Implemented original Python/SQLite/Streamlit retail analytics and read-only FastAPI endpoints, scenario testing, CSV/HTML reports and reproducible validation.
+- Evaluated model limitations and documented why the validation-selected candidate was not promoted when it underperformed the frozen incumbent on a previously evaluated holdout.
+
+Avoid claiming professional employment, real revenue, current market performance, production accuracy, inventory savings or sole independent authorship.

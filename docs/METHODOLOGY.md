@@ -1,37 +1,50 @@
-# Methodology and architecture
+# DemandPulse AI 2.0 — Technical methodology
 
-## Problem
-Inventory planners need a forecast of how many units could sell over their replenishment lead time. In this historical demonstration, observed positive-sale units approximate demand; availability information is absent.
+## Preserve and investigate
 
-## Cohort and data rules
-The UCI original contains 541,909 transaction rows. The 477,422 qualifying UK positive product sale lines are filtered by numeric invoice (non-cancellation), positive unit price/quantity, product-like code and complete edge dates. Candidate SKUs are chosen from the earliest window **only**, ranked by quantity and deterministic SKU tie-break. It yields 11,707 cohort transaction lines and 4,464 daily SKU entries (372 dates × 12 codes). Days without qualifying sales are recorded as zero, which is a data observation rather than proof of zero demand. Source duplicate-looking lines retained because a legitimate repeat transaction is possible. Returns/cancellations excluded. Values reflect gross positive sales, not revenue net of returns or margin.
+The original Version 1 release is frozen: the aggregate SHA-256, all 5,880 V1 backtest rows, original metrics, V1 future predictions and original private ZIP checksum remain preserved. V2 adds research methods without overwriting the original receipts. Same data source: Daqing Chen (2015), UCI Online Retail, DOI 10.24432/C5BW33, CC BY 4.0. The aggregate includes 372 days × 12 training-selected products; no raw customer rows are distributed.
 
-| Window | Boundary |
-|---|---|
-| Initial training | 2010-12-02 — 2011-09-01 |
-| Rolling validation | 2011-09-02 — 2011-10-13 |
-| Rolling holdout | 2011-10-14 — 2011-12-08 |
-| Archive-end forecast | 2011-12-09 — 2011-12-15 |
+The V1 daily held-out pooled WAPE of 95.425028% is poor. Full-window descriptive diagnostics (not selection inputs) found 1,476/4,464 zero recorded sales, every Saturday zero, six lumpy SKU codes by conventional ADI≥1.32 and CV²≥.49 threshold, and SKU 23166 top four days representing 97.19864% of its recorded units. All SKU diagnostics are descriptive; unavailable stock, closures and bulk purchases cannot be causally inferred.
 
-Training includes lag 1/7/14/28, trailing mean 7/14/28, standard deviation 28, cyclic weekday/month, elapsed days and SKU (one-hot for global models). Target is raw positive recorded units; predictions clipped to nonnegative. HGB early stopping disabled to avoid hidden random validation splits. Model settings fixed: Ridge alpha 10; HGB 100 iterations, max 15 leaves, min 25 leaf samples, L2 5, seed 42. No hyperparameter tuning on holdout.
+## Experiment design and anti-leakage contract
 
-Each origin fits only past data and recursively inserts predictions during the seven-day horizon. Validation selects minimum pooled WAPE, then holdout scores all unchanged candidates for descriptive comparison. Subsequent origins can include earlier block outcomes now in the past. Holdout is not a single 56-day fixed-origin test. After scoring, operational candidate is refitted/updated on all observations for the archive-end seven-day forecast.
+- Original 12-product cohort selected only on initial training (ending 2011-09-01). Note that the extra tuning period lies within that already-fixed training cohort, so SKU selection is not a fully independent inner-fold operation; it does not inspect original validation or test outcomes. We do not change cohort.
+- Four rolling earlier tuning origins 2011-08-04, 08-11, 08-18, 08-25; 17 predefined parameter combinations. Tune within each method by minimum pooled daily WAPE.
+- First four V1 validation origins 2011-09-01, 09-08, 09-15, 09-22; compare tuned method configurations and V1 incumbent; choose minimum pooled WAPE.
+- Final two 2011-09-29 and 10-06 reserved for uncertainty calibration; only chosen method is scored on calibration.
+- Eight identical V1 test origins 2011-10-13 through 12-01; each next seven calendar days scored, 672 predictions per method. All archived V1 selected predictions/actuals matched exactly. Candidate selection is frozen in code before calibration and V2 holdout calculation.
+- Previous V1 test score was known when designing V2; therefore this is **retrospective** and not evidence of a novel independent holdout. V2 grid selection inputs nevertheless contain no held-out outcomes. No post-holdout method promotion occurs. A new genuinely untouched temporal sample is needed for future model selection.
+- The operational archive-end forecast uses all available historical data after testing; V1 remains the conservative incumbent because V2 selected Croston-SBA did worse on comparable holdout. Neither is production-ready.
 
-## Metrics
-MAE = average absolute unit error. RMSE penalizes large errors. WAPE = sum |actual−prediction| / sum actual × 100. Zero denominator is undefined, not zero. Bias = sum(prediction−actual) / sum actual × 100. WAPE can exceed 100%; it is not a bounded accuracy score. Secondary seven-day total WAPE sums each SKU/origin same frozen daily predictions, then calculates errors across the week totals. This contextualizes inventory lead windows; it was not used for model choice.
+## Methods
 
-## Inventory scenario
-Inputs: on-hand, inbound, lead time, review period, service-level assumption. Forecasts span seven days; lead plus review cannot exceed seven. Inventory position = on-hand + inbound; no backorders. For horizon h, safety stock approximates z × SD(validation daily residual) × sqrt(h). Reorder point = ceiling(lead-time forecast + lead-time safety stock). Order-up-to target applies lead+review horizon; suggested units = max(0,target−position) only when position ≤ reorder point. Normal independent residual assumption is not empirically calibrated; no cost constraints, minimum order sizes, uncertain lead times or physical inventory data. Explicitly a planning learning exercise, not optimization/guaranteed service.
+| Method | Technical design | Grid |
+|---|---|---|
+| V1 incumbent | Recursive trailing 28-day mean; exact archived replay | Frozen |
+| Weekday mean | Direct average of same weekdays in past calendar observations | 4, 8, 12 weeks |
+| Weekday shrinkage | Blend same-weekday mean with unconditional recent mean | 8 weeks; .60 or .85 weekday weight |
+| Croston-SBA | Separate exponential smooth size and interarrival; rate (1-alpha/2)×size/interval | alpha .05, .15, .30 |
+| TSB | Smooth binary event probability each day and positive size only on events, product of both | (.10,.05), (.10,.15), (.25,.15) |
+| Direct ridge | Global L2 linear model on SKU, observed history, known calendar and explicit horizon | alpha 10, 100 |
+| Direct HGB | Histogram gradient boosting on same design; no random early stopping | leaves 15/l2 5; leaves 31/l2 10 |
+| Direct hurdle | Logistic probability of positive sale × nonnegative Ridge prediction of conditional positive quantity | alpha/C 10/.5 or 100/2 |
 
-## SQLite schema
-```
-sku [PK sku] --1:N--> daily [PK day, sku; nonnegative units/revenue]
-             --1:N--> forecast [PK day, sku; nonnegative prediction]
-             --1:1--> residual [PK sku; validation residual SD]
-metrics, weekly_metrics, sku_metrics, fold_metrics, backtest (derived evaluation tables)
-metadata [PK key; run/provenance JSON]
-```
-Store is rebuilt atomically from pinned aggregate and artifact receipts. Read APIs are parameterized; connections use mode=ro and query_only. Local API has no remote authentication. Deployment should add TLS/authentication/monitoring and validate business-specific stock data.
+Direct models feature origin-observed lags (1, 7, 14, 28), trailing means 7/14/28/56, std/max/median, positive rates and size, days since positive, weekday-conditioned means and recent trend; future weekday/month and horizon are known at origin. Every training row predicts an observed origin+h target no later than supplied cutoff. Predict future horizon directly, never inject fractional predictions as observed event indicators. Global models use one-hot SKU and standardization where appropriate.
 
-## Reproducibility
-Raw hash and aggregate hash recorded in provenance. Versioned package dependencies, random state, fixed cohort and chronological boundaries provide rerun evidence. Holdout metrics are recomputed independently in tests from persisted predictions; additional checks compare all outputs of a second forecast run.
+## Uncertainty
+
+Scale = max(1, trailing 28-day observed mean) at each origin. Calibration score = |actual−prediction| / scale. For each horizon use two disjoint calibration origins × 12 SKUs = 24 scores. Nominal 90% interval radius = scale × score order statistic rank ceil((24+1)×.90)=23. Lower truncated at zero, upper untruncated. Pointwise marginal intervals; scale estimated only with origin history, no held-out calibration. Time-series dependence and cross-SKU heterogeneity mean exchangeability is not assured. Empirical reused-holdout coverage 630/672 = 93.75%, mean width 416.33 units. Coverage by horizon/SKU exported; interval width and retrospective reuse matter.
+
+## Evaluation interpretation
+
+V2 selected Croston-SBA alpha .15 on development WAPE 92.883528% vs V1 94.540147% in same selection slice. Exact same-window historical test: Croston 98.342466%, V1 95.425028%, difference +2.917438 percentage points (worse). Weekday shrinkage 89.030155% and hurdle 90.927232% look encouraging on reuse, not chosen, not approved for operational promotion. Selected MAE 107.64 vs V1 104.45. Secondary seven-day SKU/origin sum WAPE selected 62.50%, V1 60.18%. No WAPE-based accuracy claim.
+
+## Database / API / scenario architecture
+
+V2 SQLite builder uses original V1 read-only tables and adds v2_comparison_predictions, metrics, weekly_metrics, sku_metrics, tuning_metrics, calibration_predictions, calibration, intervals, coverage, explanations, future and diagnostics. Unique future/interval keys and query-only SQLite connections. V2 API type/range validation; no outbound operations. All V1 APIs remain read-only. Report exports are local static HTML tables or CSV built from frozen data.
+
+Scenario: inventory position = user-assumed on-hand + inbound (no backorders). For point vector forecast, reorder point = ceil(sum(lead forecast)+manual buffer); target = ceil(sum(lead+review forecast)+manual buffer). At/below trigger, order gap rounds up to chosen case pack; optional assumed GBP unit cost multiplied by units. Compare incumbent V1 point, experimental V2 point, V2 summed marginal upper endpoints (stress envelope). Summing marginal endpoints does not constitute a jointly calibrated bound or verified service guarantee. No real purchase or inventory operation.
+
+## Practical limitations
+
+The archive is old positive-sale evidence. There is no current company dataset, true demand availability, measured supplier timing, actual purchase/holding costs, or calibrated service policy. No production deployment, native Windows verification or claims of business outcomes. Future work: genuinely fresh temporal test, product-specific cost function, more calibration origins, probabilistic intermittent models and actual availability data.

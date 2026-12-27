@@ -1,0 +1,70 @@
+{
+  "version": "2.0",
+  "selected_method": "croston_sba",
+  "selected_parameters": {
+    "alpha": 0.15
+  },
+  "tuning_method_choices": {
+    "croston_sba": {
+      "alpha": 0.15
+    },
+    "direct_hgb": {
+      "l2": 5.0,
+      "leaves": 15
+    },
+    "direct_hurdle": {
+      "alpha": 10.0,
+      "c": 0.5
+    },
+    "direct_ridge": {
+      "alpha": 10.0
+    },
+    "tsb": {
+      "alpha": 0.1,
+      "beta": 0.05
+    },
+    "weekday_mean": {
+      "weeks": 8
+    },
+    "weekday_shrinkage": {
+      "weeks": 8,
+      "weight": 0.85
+    }
+  },
+  "selection_metric": "pooled WAPE on first four original validation origins only",
+  "tuning_origins": [
+    "2011-08-04",
+    "2011-08-11",
+    "2011-08-18",
+    "2011-08-25"
+  ],
+  "selection_origins": [
+    "2011-09-01",
+    "2011-09-08",
+    "2011-09-15",
+    "2011-09-22"
+  ],
+  "calibration_origins": [
+    "2011-09-29",
+    "2011-10-06"
+  ],
+  "holdout_origins": [
+    "2011-10-13",
+    "2011-10-20",
+    "2011-10-27",
+    "2011-11-03",
+    "2011-11-10",
+    "2011-11-17",
+    "2011-11-24",
+    "2011-12-01"
+  ],
+  "data_sha256": "46da632d04ab1da370cfc9ebc1e0a32a3b8609f27dcf40122575651f9e7cfd9e",
+  "v1_predictions_sha256": "e11d403a31f06154b939d973000c9f05061dd3fc72856d335eef66c81a715f45",
+  "same_window_holdout": true,
+  "v1_observed_before_v2_design": true,
+  "nominal_interval_pct": 90,
+  "holdout_predictions_per_candidate": 672,
+  "v1_baseline_rows_exact": 672,
+  "qualification": "Retrospective comparison on the exact previously evaluated V1 holdout; not a new independent test. No holdout outcomes were used by the automated tuning or selection pipeline.",
+  "interval_qualification": "Horizon-specific normalized absolute residual order statistics from two later development folds; time-series exchangeability not guaranteed. Marginal pointwise coverage only."
+}

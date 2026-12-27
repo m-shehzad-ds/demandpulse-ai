@@ -1,112 +1,94 @@
-# DemandPulse AI · Historical demand forecasting & inventory intelligence
+# DemandPulse AI 2.0 · Intelligent demand forecasting and inventory research
 
-A complete, reproducible local application for exploring product-level retail sales, evaluating forecast strategies, and planning **hypothetical** replenishment. Created as an AI-assisted portfolio learning project.
+**Professional local research upgrade** to the verified DemandPulse AI 1.0, with original V1 baseline evidence preserved. This AI-assisted application explores intermittent sales, direct multi-horizon predictions, honest model selection, uncertainty and hypothetical replenishment planning.
 
-> **Research/demo only:** the real historical dataset is from 2010–2011; forecasts are anchored to that archive, not 2026. Recorded sales are a proxy for demand. Inventory and service inputs are scenarios, not company records.
+> **The new selected model did not beat V1 on held-out data.** Version 1 trailing 28-day mean stays the conservative incumbent; Version 2 validation-selected Croston-SBA is an experimental candidate. The previously observed historical test window is reused only for a comparable retrospective analysis. No candidate is promoted based on its holdout score.
 
-## What is implemented
+## Why V1 struggled
 
-- Genuine licensed UCI Online Retail data, with 12 products selected on the initial training period (4,464 SKU-day rows).
-- Five causal forecast candidates: last observation, weekly seasonal naïve, trailing 28-day mean, global ridge, histogram gradient boosting.
-- Six rolling validation origins and eight held-out rolling origins, each with recursive seven-day predictions.
-- SQLite relational analytics with parameterized queries and read-only connections.
-- Five responsive Streamlit workspaces: overview, SKU forecast, model evaluation, inventory planner, data lineage; CSV downloads.
-- Local FastAPI endpoints for health, products, forecasts, model metrics and inventory scenarios.
-- Reproducibility check, automated tests, Windows/Linux launchers, CI and local container configuration.
+The genuine UCI Online Retail dataset has 541,909 raw transaction rows. Its 12 training-selected UK SKU cohort contains 4,464 daily observations with 1,476 zero-recorded-sale observations. Every Saturday in the archive has zero recorded sales. SKU 23166's four largest sale days account for 97.20% of total recorded units for that product. These descriptive patterns show bulk-sale concentration and calendar effects, not causal stockout proof.
+
+## Research design
+
+Seven new V2 method families use a predeclared small grid of 17 parameter configurations and four earlier rolling development origins for hyperparameter tuning. Candidate comparison uses the **first four** of the original six validation origins; the final two are reserved for calibration of the selected candidate. The exact eight V1 historical holdout origins are then compared, 672 SKU-day predictions per method, with all 672 original V1 baseline values matching exactly. The V1 holdout was seen before V2 development; this is an honest retrospective comparison, not fresh independent generalization evidence.
+
+| Method | Development selection WAPE | Same-window retrospective test WAPE |
+|---|---:|---:|
+| Frozen V1 trailing mean | 94.54% | 95.43% |
+| Croston-SBA **V2 selection** | **92.88%** | 98.34% |
+| TSB | 100.58% | 96.74% |
+| Weekday seasonal mean | 99.62% | 89.59% |
+| Weekday shrinkage | 96.35% | 89.03% |
+| Direct horizon Ridge | 96.89% | 94.01% |
+| Direct horizon gradient boosting | 94.19% | 93.19% |
+| Direct two-part hurdle | 99.33% | 90.93% |
+
+Selected Croston-SBA (alpha=.15) was 2.92 percentage points worse than V1 on historical holdout; daily MAE 107.64 vs V1 104.45. Secondary seven-day total WAPE was 62.50% vs V1 60.18%. Weekday shrinkage had lowest retrospective daily error (89.03%) but was **not selected**; it is a subject for testing on genuinely new data. Nominal 90% normalized-residual intervals achieved **93.75% empirical marginal coverage (630/672)** with mean width **416.33 units**. Coverage with wide intervals is not a production assurance or a joint lead-time probability bound.
+
+## Seven interactive workspaces
+
+1. **Overview** — V1 and V2 metrics, explicit non-promotion and historical trend.
+2. **Demand diagnostics** — zero rates, weekday behavior, ADI/CV², product concentration.
+3. **Product forecast** — selected experimental point, frozen V1 point, nominal interval, explanations and CSV/HTML reports.
+4. **Model comparison** — development selection vs reused holdout, error comparison, product replay, tuning evidence.
+5. **Uncertainty** — empirical coverage by horizon and SKU, pointwise band replay.
+6. **Inventory scenarios** — hypothetical V1 incumbent, V2 point and V2 summed upper stress envelope with case pack, manual safety buffer and assumed cost.
+7. **Data lineage** — source hash, frozen V1 inputs and time boundaries.
 
 ## Architecture
 
-```text
-Licensed raw data (download separately)
-         |
-   ingest.py -> sanitized daily SKU aggregate + provenance/attribution
-         |
-  forecast.py -> validation -> frozen model choice -> held-out backtest
-         |                                     |
-  future forecast (archive-end) + receipts <---+
-         |
-   store.py -> local SQLite database, read-only queries
-         |                          |
-   Streamlit views              FastAPI (loopback)
-         |                          |
-   inventory.py: transparent hypothetical reorder calculation
+```
+UCI licensed source → ingest.py → sanitized daily aggregate (V1 frozen)
+                                    ↓
+V1 archived predictions → advanced.py → tune → select → calibrate → historical replay
+                                    ↓
+                             artifacts/v2/
+                                    ↓
+             v2store.py (SQLite V1 + V2 read-only analytics)
+                ↙                                      ↘
+  Streamlit 7-view dashboard                      FastAPI /v2/*
+                ↓                                      ↓
+      scenario planner & CSV/HTML evidence exports (no orders)
 ```
 
-## Verified results
+No external account access or API key required. Original source archive is excluded. The included CC BY 4.0 aggregate and derived artifacts enable local runtime after dependency installation.
 
-Daily WAPE (weighted absolute percentage error, lower better):
+## Setup and installation
 
-| Candidate | Validation WAPE | Held-out WAPE |
-|---|---:|---:|
-| Last observation | 170.21% | 181.69% |
-| Weekly seasonal naïve | 113.40% | 106.90% |
-| Trailing 28-day mean **selected** | **96.75%** | **95.43%** |
-| Global ridge | 120.36% | 96.03% |
-| Histogram gradient boosting | 100.34% | 104.02% |
+Python 3.12 is required. On Windows, extract the folder, install [Python 3.12](https://www.python.org/downloads/), run **Setup_DemandPulse.bat**, then **Start_DemandPulse.bat** and open http://127.0.0.1:8501. To use a different port: `Start_DemandPulse.bat 8502`. Run **Start_API.bat** separately for http://127.0.0.1:8000/docs. Press Ctrl+C to stop. Internet needed only for dependency installation or downloading the original archive to reproduce from source.
 
-Validation chose the trailing mean; no retuning using holdout. Selected held-out daily MAE was **104.45 units**, RMSE **290.36 units**, bias **−6.48%**. Secondary descriptive seven-day SKU/origin-total WAPE was **60.18%** for the same frozen forecasts (seasonal naïve **65.98%**). This measures aggregations of identical predictions and is **not** a model-selection metric. There is substantial uncertainty; these errors are not accuracy percentages. A simple baseline outperformed more complex models under the specified protocol. It did not establish production readiness or stock-out reductions.
-
-The 56-day test comprised 672 forecasts per candidate across 12 SKUs. Each fold trains on earlier observed history and predicts seven days without access to the block's actuals; later folds can use data newly observed after earlier folds. The operational seven-day forecast uses all historical observations after evaluation.
-
-## Quick start (Python 3.12)
-
-### Windows
-1. Extract the entire ZIP to a normal local folder (not OneDrive-only or a compressed-folder preview).
-2. Install free [Python 3.12](https://www.python.org/downloads/) and check the Python Launcher option.
-3. Double-click `Setup_DemandPulse.bat`; internet is needed for dependency installation.
-4. Double-click `Start_DemandPulse.bat`; open http://127.0.0.1:8501.
-5. If that port is occupied: open Command Prompt in this folder and run `Start_DemandPulse.bat 8502`.
-6. For local API documentation, run `Start_API.bat` and open http://127.0.0.1:8000/docs.
-7. Close the console or press Ctrl+C to stop the application.
-
-### Linux/macOS
+Linux/macOS:
 ```bash
 bash setup.sh
 bash start.sh
-# Separate terminal:
+# in another terminal:
 PYTHONPATH=src .venv/bin/python -m uvicorn demandpulse.api:app --host 127.0.0.1 --port 8000
 ```
+V1 read-only endpoints remain available; V2: GET /v2/health, /v2/forecast/{sku}, /v2/metrics?phase=holdout, /v2/uncertainty, /v2/diagnostics/{sku}, /v2/inventory/{sku}. Local demo only; no production authentication.
 
-The supplied aggregate, model outputs and SQLite builder support offline **runtime** after dependency installation; no model weights or remote API key needed. The database is reconstructed locally rather than shipped as a binary.
+Optional `docker compose up --build` provides loopback dashboard/API ports. Docker and hosted CI configuration supplied, not claimed executed. CI workflow is manual-dispatch; no external runs start automatically. Native Windows execution is not independently verified.
 
-### Container (optional)
-With Docker Engine and Compose already installed:
+## Reproduction
+
 ```bash
-docker compose up --build
-```
-Both host ports bind to loopback; no public deployment/authentication is configured. Docker/hosted CI support supplied but not independently executed in this release. The CI workflow is manual-dispatch so staging a private repository does not start paid external execution.
-
-## Reproduce the analysis
-
-From project root in the configured environment:
-```bash
-# Windows CMD: set PYTHONPATH=src
-# Linux/macOS:
 export PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-python -m demandpulse.ingest  # downloads original CC BY raw ZIP; not committed
-python -m demandpulse.forecast
-python -m demandpulse.store
+# Windows CMD: set PYTHONPATH=src
+python -m demandpulse.v2store
 pytest -q
-python scripts/reproduce_check.py
+python scripts/reproduce_v2_check.py
 ```
-`python scripts/reproduce_check.py` uses temporary output and compares all saved evaluation/forecast rows numerically, without modifying the frozen release. Do not rerun ingest if an exact historical downloaded data archive is not desired; the small derived aggregate is included with attribution.
+V2 reproduction runs into temporary storage and compares all released V2 numerical receipts. The baseline V1 artifacts under artifacts/ are unchanged; V2 outputs reside in artifacts/v2/. `baseline_v1/` includes original V1 release manifest and ZIP checksum, and historical V1 documentation. For a raw-source reconstruction, download the pinned licensed original via `python -m demandpulse.ingest` **on a separate local copy**; the source SHA-256 is pinned, and derived aggregate SHA-256 checked. Do not overwrite frozen V1 evaluation results.
 
-## Data, privacy and limitations
+## Screenshots
 
-[Dataset attribution](DATA_ATTRIBUTION.md) · [Methodology and evaluation](docs/METHODOLOGY.md) · [Learning and interview guide](docs/LEARNING_GUIDE.md) · [Quality assurance](docs/QA.md).
+![Actual overview](evidence/v2_screenshots/01_overview_desktop.png)
 
-Only aggregate data (SKU, day, observed positive units, gross positive-sales value) and model outputs are included. Raw checksummed UCI file is intentionally excluded. No private model weights, supplier contracts, customer/invoice identifiers, API keys, ads, real inventory or profit data.
+![Actual forecast comparison](evidence/v2_screenshots/04_comparison_desktop.png)
 
-The original SKU cohort covers 12 high-volume training-selected codes, not the entire catalogue. Weekend/holiday/no-sale data and large bulk purchases drive difficult forecast errors; there is no promotion, closure, available-stock or latent-demand evidence. Inventory planner assumes fixed lead time, no backorders and approximate independent normal residuals; service level is an input, not a verified service guarantee. Review real constraints before decisions.
+![Actual uncertainty view](evidence/v2_screenshots/05_uncertainty_desktop.png)
 
-## Application screenshots
+## Read before using in a portfolio
 
-Genuine browser captures from the verified local launch are in `evidence/screenshots/`.
+[Dataset attribution](DATA_ATTRIBUTION.md) · [V2 technical methodology](docs/METHODOLOGY.md) · [V2 learning and interview guide](docs/LEARNING_GUIDE.md) · [Quality assurance](docs/QA.md).
 
-This is an AI-assisted learning project. The owner should work through the included guide, modify parameters independently and be prepared to explain the validation protocol before using resume bullets or making skill claims.
-
-![DemandPulse overview](evidence/screenshots/01_overview_desktop.png)
-
-![Model evaluation](evidence/screenshots/03_model_evaluation_desktop.png)
-
-![Inventory scenario](evidence/screenshots/04_inventory_planner_desktop.png)
+No fabricated business metrics or physical inventory. Observed positive-sale quantities are not latent demand, no sale does not prove closure or stock-out, and the 2010–2011 data cannot forecast today's market. The hypothetical scenario calculator is not optimized with genuine costs/inventory and summed upper endpoints are not a cumulative probability guarantee. A new recent, genuinely untouched dataset and reliable availability/lead-time data are needed before any deployment or model promotion. AI assistance used; work through the learning material and independently explain/modify the project before claiming technical skills.

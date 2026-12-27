@@ -1,0 +1,47 @@
+{
+  "version": "2.0",
+  "python": "3.12.16",
+  "dependency_check": "No broken requirements found.",
+  "pytest": "43 passed, 1 warning in 4.54s",
+  "independent_v2_reproduction": "calibration_predictions.csv 168 rows matched\ncomparison_metrics.csv 16 rows matched\ncomparison_predictions.csv 8064 rows matched\ncoverage.csv 20 rows matched\nexplanations.csv 12 rows matched\nfuture.csv 84 rows matched\nholdout_intervals.csv 672 rows matched\ninterval_calibration.csv 7 rows matched\nsku_diagnostics.csv 12 rows matched\nsku_metrics.csv 192 rows matched\ntuning_metrics.csv 17 rows matched\nv1_weekday_errors.csv 7 rows matched\nweekday_profile.csv 7 rows matched\nweekly_metrics.csv 16 rows matched\nPASS: all V2 numerical receipts reproduced, frozen V1 inputs unchanged",
+  "v2_notebook": "PASS: 7 V2 notebook cells executed in fresh-process IPython, zero errors.",
+  "launcher_health": "ok",
+  "live_local_api_health": {
+    "status": "ok",
+    "version": "2.0",
+    "selected_method": "croston_sba",
+    "retrospective": true
+  },
+  "browser": {
+    "browser": "Chromium 158 via Playwright",
+    "desktop": "1440x1000",
+    "mobile": "390x844",
+    "checks": [
+      "desktop: Forecasting with honest evidence rendered, root width passed",
+      "Overview HTML analytical report verified",
+      "desktop: Why was forecasting difficult? rendered, root width passed",
+      "desktop: Explain product forecasts rendered, root width passed",
+      "Product CSV seven rows and HTML report verified",
+      "desktop: A fair model comparison rendered, root width passed",
+      "desktop: Measure uncertainty, not confidence alone rendered, root width passed",
+      "desktop: Stress-test replenishment choices rendered, root width passed",
+      "Inventory control readback, three scenario CSV rows, HTML report verified",
+      "desktop: Trace the experiment rendered, root width passed",
+      "mobile: Forecasting with honest evidence rendered, root width passed",
+      "mobile: Why was forecasting difficult? rendered, root width passed",
+      "mobile: Explain product forecasts rendered, root width passed",
+      "mobile: A fair model comparison rendered, root width passed",
+      "mobile: Measure uncertainty, not confidence alone rendered, root width passed",
+      "mobile: Stress-test replenishment choices rendered, root width passed",
+      "mobile: Trace the experiment rendered, root width passed"
+    ],
+    "passed": 17,
+    "page_errors": []
+  },
+  "limits": [
+    "V1 holdout already known before V2 research; retrospective, no promotion based on holdout.",
+    "V1 remains conservative incumbent because selected V2 Croston-SBA worsens.",
+    "Original Jupyter separate kernel socket restriction; notebook executed in-process.",
+    "Native Windows, Docker, hosted CI, hosted Colab not independently tested; local demo only."
+  ]
+}

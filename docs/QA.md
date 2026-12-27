@@ -1,29 +1,27 @@
-# DemandPulse AI 1.0 · Verified release
+# DemandPulse AI 2.0 — Verified release
 
-## Environment and actual evidence
+Version 1.0 frozen and original private source/ZIP unchanged. Version 2 isolated workspace, no cloud publication or repository change during build.
 
-- Fresh project virtual environment: Python 3.12.16, pinned direct dependencies installed, pip dependency check passed.
-- Separate Linux cloud tests: **26 pytest checks passed**, including all five Streamlit routes, inventory boundaries/controls, API responses, SQL read-only/integrity and parameterized access, chronological feature tests, metric recalculation and source aggregate integrity. One third-party Starlette TestClient deprecation warning, no failed test.
-- Genuine local Linux shell launcher: Streamlit health responded `ok`; local Uvicorn /health replied status=ok and selected_model=trailing_mean_28. All other API endpoints tested with FastAPI TestClient.
-- **Nine real Chromium 158/Playwright checks** at 1440×1000 desktop and 390×844 mobile: desktop five pages, mobile overview, SKU forecast CSV header+7 data rows, zero on-hand scenario input reflected in inventory position and CSV, inventory CSV record. No observed JavaScript page-error events or root-document horizontal overflow at those tested states. Full visual captures in evidence/screenshots/ (not synthetic). The mobile check covers only overview, not native mobile or all mobile page states.
-- **Seven Jupyter notebook code cells** executed in a fresh Python process through IPython's in-process shell, with genuine outputs, zero errors. Standard separate-kernel TCP and IPC socket connections were blocked by the cloud sandbox; normal Jupyter client/hosted Colab and native Windows are not independently tested.
-- Second ingestion from exact original UCI ZIP reproduced byte-identical aggregate checksum. Independent forecast rerun reproduced all 5,880 archived validation/holdout daily predictions, 84 future forecasts, 10 daily metric rows, 10 weekly metric rows, 120 SKU metric rows, 70 fold metric rows, 12 residual rows, and run metadata within explicit tolerance. No further model tuning was performed.
-- Source raw archive is excluded; bundle contains only the CC-BY attributed aggregate and derived outputs. Releases can boot with supplied aggregate/results after dependencies are installed.
+## Actual quality assurance
 
-## Release scope
+| Check | Actual result |
+|---|---|
+| Clean Linux dependency installation | Fresh Python 3.12.16 V2 venv; pinned direct and notebook dependencies; pip check passed. |
+| Unit/integration tests | **43/43 passed**; one third-party Starlette test-client deprecation warning. V1 archive integrity tests retained, V2 methods, chronology, comparison/calibration, no retrospective promotion, scenario validation, reports, SQL/API and seven dashboard route tests added. |
+| Frozen V1 evidence | exact original aggregate and archived 5,880 predictions unchanged; 672 original baseline holdout values exact in V2 retrospective comparison. |
+| Independent V2 experiment rerun | All 14 CSV sets and run metadata matched within declared 1e-7 tolerance, including 8,064 comparison predictions, 672 interval rows, 84 archive-end forecasts, 168 calibration predictions and 17 tuning combinations. |
+| Local API / server | Actual localhost Streamlit health `ok` and Uvicorn /v2/health version 2.0 returned status ok. All six V2 endpoint families including invalid parameters/unknown SKU exercised with TestClient. |
+| Chromium 158 local QA | **17 checks passed**: each seven desktop and seven mobile pages rendered (1440×1000 and 390×844), root-width check, no page-error events; genuine HTML overview export, product CSV seven rows + HTML, zero-stock control readback + three-row scenario CSV and HTML report. |
+| Genuine screenshots | 14 captures: seven desktop and seven mobile. V2 screenshots separate from original V1 evidence. |
+| V2 notebook | **7 code cells** executed in fresh-process IPython, actual outputs and zero errors. Native separate-kernel TCP/IPC socket restriction established in V1 environment; hosted notebook execution/Colab not claimed. Original V1 notebook preserved. |
+| Privacy and data | UCI CC BY 4.0 attributed, no raw transactions, customer/invoice identifiers, private data, credentials, secret files, model binaries or real inventory. Same aggregate hash pinned. |
+| Release validation | Allowlisted stage with file size/SHA-256/Git blob hash manifest, ZIP CRC/unique entries, raw-data exclusion. Clean extracted release tested separately with no raw archive. |
 
-The source and launch scripts, local API, responsive dashboard, executed educational notebook, CI/Docker/Compose configurations and learning materials are included. No deployment to a paid or public service is claimed. GitHub Actions and Docker build/run were configured but not independently executed; native Windows launchers are supplied but not tested on Windows. No production authentication, genuine inventory, current market forecast, profit, customer behavior or claimed business improvement. No new LinkedIn publication or repository action occurred during build.
+## Actual result (not claimed as improvement)
 
-## Reproducing tests
+Selected Croston-SBA alpha 0.15: selection WAPE 92.883528%; same-window **retrospective** test WAPE 98.342466% vs V1 95.425028%. V1 remains conservative incumbent; Weekday shrinkage's 89.030155% test WAPE is descriptive, not promotion. 630/672 empirical marginal coverage 93.75%; width 416.33 units; nominal 90% not a service guarantee. All data are historical, not current demand or stock. No business outcome fabricated.
 
-```bash
-# Run from project root using installed Python 3.12 dependencies.
-export PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-python -m demandpulse.store
-pytest -q
-python scripts/reproduce_check.py
-```
+## Remaining limits
+Native Windows and hosted Colab not independently tested; scripts supplied. Docker and manually-triggered hosted GitHub CI configuration included but no Docker runtime or external CI executed. Local demonstration only: no authentication, production deployment, external API charges, actual inventory transactions or real ordering. Reused holdout was examined before V2 development and cannot establish new model generalization. Fresh temporal data needed for promotion.
 
-For notebook: install optional requirements-notebook.txt, open notebooks/forecast_walkthrough.ipynb in a compatible local Jupyter frontend, run cells in order. In sandboxed tests the included in-process script ran all cells. For browser QA: install Playwright/Chromium separately, launch app, and run scripts/browser_qa.py with DEMANDPULSE_URL and CHROMIUM_PATH if using an external Chromium executable.
-
-The release manifest covers all staged application files except the manifest itself. Report any discrepancy before release; do not silently substitute another dataset.
+Source and test receipts are in artifacts/, artifacts/v2/ and evidence/v2_qa_receipt.json. Run the setup, v2store, pytest and reproduce scripts per README. Reproducible browser QA is in scripts/browser_v2_qa.py.

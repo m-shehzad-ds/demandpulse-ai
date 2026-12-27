@@ -10,7 +10,7 @@ set "PYTHONPATH=%CD%\src"
 set "PORT=%~1"
 if "%PORT%"=="" set "PORT=8501"
 if not exist "runtime\demandpulse.sqlite" (
- ".venv\Scripts\python.exe" -m demandpulse.store
+ ".venv\Scripts\python.exe" -m demandpulse.v2store
  if errorlevel 1 exit /b 1
 )
 echo Open http://127.0.0.1:%PORT% in your browser.

@@ -1,0 +1,1 @@
+DemandPulse AI 1.0 baseline, original frozen release, unchanged. Original artifacts at artifacts/ and original aggregate at data/sku_daily.csv. Original V1 release SHA-256 above. The V2 results are in artifacts/v2/.

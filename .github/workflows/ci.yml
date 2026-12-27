@@ -17,6 +17,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: pip check
-      - run: python -m demandpulse.store
+      - run: python -m demandpulse.v2store
       - run: pytest -q
       - run: python scripts/reproduce_check.py
+      - run: python scripts/reproduce_v2_check.py

@@ -8,7 +8,7 @@ if not exist ".venv\Scripts\python.exe" (
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 goto :fail
 set "PYTHONPATH=%CD%\src"
-".venv\Scripts\python.exe" -m demandpulse.store
+".venv\Scripts\python.exe" -m demandpulse.v2store
 if errorlevel 1 goto :fail
 echo.
 echo Setup complete. Run Start_DemandPulse.bat
